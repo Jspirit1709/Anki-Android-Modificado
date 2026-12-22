@@ -83,8 +83,6 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <include layout="@layout/include_pomodoro_widget" />
-
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/web_view_container"
             style="@style/CardView.ViewerStyle"

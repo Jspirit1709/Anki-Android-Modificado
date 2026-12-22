@@ -59,6 +59,13 @@ class ReviewerMenuView : LinearLayout {
 
     fun findItem(id: Int): MenuItemImpl? = (frontMenu.findItem(id) ?: overflowMenu.findItem(id)) as? MenuItemImpl
 
+    fun addMenuOnlyAction(id: Int, title: CharSequence, iconRes: Int? = null) {
+        overflowMenu.add(Menu.NONE, id, Menu.NONE, title).apply {
+            iconRes?.let { setIconRes(context, it) }
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        }
+    }
+
     fun setOnMenuItemClickListener(listener: ActionMenuView.OnMenuItemClickListener) {
         binding.frontMenuView.setOnMenuItemClickListener(listener)
         binding.overflowMenuView.setOnMenuItemClickListener(listener)

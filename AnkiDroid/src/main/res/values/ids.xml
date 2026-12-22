@@ -33,6 +33,9 @@
     <item type="id" name="action_reset_progress"/>
     <item type="id" name="action_browse"/>
     <item type="id" name="action_statistics"/>
+    <item type="id" name="custom_action_pomodoro"/>
+    <item type="id" name="custom_action_voice_commands"/>
+    <item type="id" name="custom_action_voice_help"/>
 
     <item type="id" name="user_action_1"/>
     <item type="id" name="user_action_2"/>

@@ -6,24 +6,22 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
-import android.view.View
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.NumberPicker
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.isVisible
 import com.ichi2.anki.R
 import com.ichi2.anki.common.utils.android.showThemedToast
 
 /**
- * Compact Pomodoro controls for the Reviewer screen.
+ * Native reviewer-menu Pomodoro controls.
  * Persists remaining time, phase (Focus / Break), and completed cycles in SharedPreferences.
- * Automatically pauses when leaving the Reviewer and resumes when returning.
+ * Automatically starts when entering review when auto-start is enabled.
  */
 class PomodoroOverlayController(
     private val context: Context,
-    private val rootView: View,
 ) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -36,16 +34,10 @@ class PomodoroOverlayController(
     private var isBreakPhase: Boolean = prefs.getBoolean(KEY_IS_BREAK, false)
     private var completedCycles: Int = prefs.getInt(KEY_COMPLETED_CYCLES, 0)
     private var isRunning: Boolean = false
-    private var isWidgetVisible: Boolean = true
-
-    private val widgetRoot: View? = rootView.findViewById(R.id.pomodoro_widget_root)
-    private val modeLabel: TextView? = rootView.findViewById(R.id.pomodoro_mode_label)
-    private val timeText: TextView? = rootView.findViewById(R.id.pomodoro_time_text)
-    private val playPauseBtn: TextView? = rootView.findViewById(R.id.pomodoro_play_pause_btn)
-    private val resetBtn: TextView? = rootView.findViewById(R.id.pomodoro_reset_btn)
-    private val skipBtn: TextView? = rootView.findViewById(R.id.pomodoro_skip_btn)
-    private val closeBtn: TextView? = rootView.findViewById(R.id.pomodoro_close_btn)
-    private val settingsBtn: TextView? = rootView.findViewById(R.id.pomodoro_settings_btn)
+    private var timerText: TextView? = null
+    private var phaseText: TextView? = null
+    private var startPauseButton: Button? = null
+    private var controlsDialog: AlertDialog? = null
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -53,7 +45,7 @@ class PomodoroOverlayController(
             if (remainingSeconds > 0) {
                 remainingSeconds -= 1
                 saveState()
-                render()
+                renderDialog()
                 handler.postDelayed(this, 1000L)
             } else {
                 onPhaseFinished()
@@ -61,32 +53,67 @@ class PomodoroOverlayController(
         }
     }
 
-    init {
-        setupListeners()
-        render()
+    fun showControlsDialog() {
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 12, 24, 8)
+        }
+        phaseText = TextView(context).apply {
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+        }
+        timerText = TextView(context).apply {
+            textSize = 36f
+            typeface = android.graphics.Typeface.MONOSPACE
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 12, 0, 16)
+        }
+        content.addView(phaseText)
+        content.addView(timerText)
+
+        val mainActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        startPauseButton = actionButton(context.getString(if (isRunning) R.string.custom_pomodoro_pause else R.string.custom_pomodoro_start)) {
+            if (isRunning) pause() else start()
+            renderDialog()
+        }
+        mainActions.addView(startPauseButton)
+        mainActions.addView(actionButton(context.getString(R.string.custom_pomodoro_reset)) {
+            remainingSeconds = (if (isBreakPhase) breakMinutes else focusMinutes) * 60
+            saveState()
+            renderDialog()
+        })
+        mainActions.addView(actionButton(context.getString(R.string.custom_pomodoro_skip)) {
+            advancePhase(notify = false)
+        })
+        content.addView(mainActions)
+
+        val settingsAction = Button(context).apply {
+            text = context.getString(R.string.custom_pomodoro_settings)
+            setOnClickListener { showDurationSettings() }
+        }
+        content.addView(settingsAction)
+
+        controlsDialog = AlertDialog.Builder(context)
+            .setTitle(R.string.custom_pomodoro_title)
+            .setView(content)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        controlsDialog?.setOnDismissListener {
+            timerText = null
+            phaseText = null
+            startPauseButton = null
+            controlsDialog = null
+        }
+        renderDialog()
+        controlsDialog?.show()
     }
 
-    private fun setupListeners() {
-        modeLabel?.setOnClickListener { showDurationSettings() }
-        settingsBtn?.setOnClickListener { showDurationSettings() }
-        playPauseBtn?.setOnClickListener {
-            if (isRunning) pause() else start()
+    private fun actionButton(label: String, onClick: () -> Unit) =
+        Button(context).apply {
+            text = label
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener(onClick)
         }
-        resetBtn?.setOnClickListener {
-            remainingSeconds = if (isBreakPhase) breakMinutes * 60 else focusMinutes * 60
-            saveState()
-            render()
-        }
-        skipBtn?.setOnClickListener {
-            advancePhase(notify = false)
-        }
-        closeBtn?.setOnClickListener {
-            isWidgetVisible = false
-            pause()
-            saveState()
-            render()
-        }
-    }
 
     private fun showDurationSettings() {
         val content = LinearLayout(context).apply {
@@ -131,26 +158,13 @@ class PomodoroOverlayController(
                 saveState()
                 if (autoStart && !isRunning) start()
                 if (!autoStart && isRunning) pause()
-                render()
+                renderDialog()
             }
             .show()
     }
-    fun toggleVisibility() {
-        isWidgetVisible = !isWidgetVisible
-        if (isWidgetVisible) {
-            if (!isRunning) start()
-        } else {
-            pause()
-        }
-        saveState()
-        render()
-    }
 
     fun onResume() {
-        if (isWidgetVisible) {
-            widgetRoot?.isVisible = true
-            if (autoStart) start()
-        }
+        if (autoStart) start()
     }
 
     fun onPause() {
@@ -167,14 +181,14 @@ class PomodoroOverlayController(
         isRunning = true
         handler.removeCallbacks(tickRunnable)
         handler.postDelayed(tickRunnable, 1000L)
-        render()
+        renderDialog()
     }
 
     private fun pause() {
         isRunning = false
         handler.removeCallbacks(tickRunnable)
         saveState()
-        render()
+        renderDialog()
     }
 
     private fun onPhaseFinished() {
@@ -197,7 +211,7 @@ class PomodoroOverlayController(
             }
         }
         saveState()
-        render()
+        renderDialog()
         if (isRunning) {
             handler.removeCallbacks(tickRunnable)
             handler.postDelayed(tickRunnable, 1000L)
@@ -209,22 +223,13 @@ class PomodoroOverlayController(
             .putInt(KEY_REMAINING_SECONDS, remainingSeconds)
             .putBoolean(KEY_IS_BREAK, isBreakPhase)
             .putInt(KEY_COMPLETED_CYCLES, completedCycles)
-            .putBoolean(KEY_WIDGET_VISIBLE, isWidgetVisible)
             .apply()
     }
 
-    private fun render() {
-        widgetRoot?.apply {
-            isVisible = isWidgetVisible
-            bringToFront()
-        }
-        modeLabel?.setText(
-            if (isBreakPhase) R.string.custom_pomodoro_break else R.string.custom_pomodoro_focus,
-        )
-        val mins = remainingSeconds / 60
-        val secs = remainingSeconds % 60
-        timeText?.text = String.format("%02d:%02d", mins, secs)
-        playPauseBtn?.text = if (isRunning) "⏸" else "▶"
+    private fun renderDialog() {
+        phaseText?.setText(if (isBreakPhase) R.string.custom_pomodoro_break else R.string.custom_pomodoro_focus)
+        timerText?.text = String.format("%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+        startPauseButton?.setText(if (isRunning) R.string.custom_pomodoro_pause else R.string.custom_pomodoro_start)
     }
 
     companion object {
@@ -235,8 +240,5 @@ class PomodoroOverlayController(
         private const val KEY_AUTO_START = "auto_start"
         private const val KEY_IS_BREAK = "is_break"
         private const val KEY_COMPLETED_CYCLES = "completed_cycles"
-        private const val KEY_WIDGET_VISIBLE = "widget_visible"
-        private const val FOCUS_SECONDS = 25 * 60
-        private const val BREAK_SECONDS = 5 * 60
     }
 }

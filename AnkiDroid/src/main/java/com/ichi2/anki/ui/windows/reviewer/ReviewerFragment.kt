@@ -186,7 +186,7 @@ class ReviewerFragment :
             requireActivity().finish()
         }
 
-        pomodoroController = PomodoroOverlayController(requireContext(), binding.rootLayout)
+        pomodoroController = PomodoroOverlayController(requireContext())
         voiceController = VoiceCommandController(
             requireContext(),
             onShowAnswer = { viewModel.onShowAnswer() },
@@ -201,30 +201,10 @@ class ReviewerFragment :
                 )
             },
             onStateChanged = { active ->
-                binding.rootLayout.findViewById<android.widget.TextView>(R.id.custom_voice_button)?.apply {
-                    alpha = 1f
-                    setBackgroundResource(
-                        if (active) R.drawable.bg_pill_lavender else R.drawable.bg_pill_dark,
-                    )
-                    contentDescription = getString(
-                        if (active) R.string.custom_voice_deactivate else R.string.custom_voice_activate,
-                    )
-                }
+                binding.reviewerMenuView.findItem(R.id.custom_action_voice_commands)?.title =
+                    getString(if (active) R.string.custom_voice_deactivate else R.string.custom_voice_activate)
             },
         )
-        binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.setOnClickListener {
-            if (voiceController?.isActive == true) {
-                voiceController?.stop()
-            } else if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                voiceController?.start()
-            } else {
-                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-            }
-        }
-        binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.setOnLongClickListener {
-            VoiceCommandController.showCommandsDialog(requireContext())
-            true
-        }
         setupBindings()
         setupImmersiveMode()
         setupTypeAnswer()
@@ -415,9 +395,23 @@ class ReviewerFragment :
     override fun onMenuItemClick(item: MenuItem): Boolean {
         Timber.v("ReviewerFragment::onMenuItemClick %s", item)
         if (item.hasSubMenu()) return false
-        val action = ViewerAction.fromId(item.itemId)
-        viewModel.executeAction(action)
+        when (item.itemId) {
+            R.id.custom_action_pomodoro -> pomodoroController?.showControlsDialog()
+            R.id.custom_action_voice_commands -> toggleVoiceCommands()
+            R.id.custom_action_voice_help -> VoiceCommandController.showCommandsDialog(requireContext())
+            else -> viewModel.executeAction(ViewerAction.fromId(item.itemId))
+        }
         return true
+    }
+
+    private fun toggleVoiceCommands() {
+        if (voiceController?.isActive == true) {
+            voiceController?.stop()
+        } else if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            voiceController?.start()
+        } else {
+            microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     @NeedsTest("Whiteboard takes priority on shake events")
@@ -494,6 +488,9 @@ class ReviewerFragment :
 
     private fun setupMenu() {
         binding.reviewerMenuView.apply {
+            addMenuOnlyAction(R.id.custom_action_pomodoro, getString(R.string.custom_pomodoro_title), R.drawable.ic_pomodoro_timer)
+            addMenuOnlyAction(R.id.custom_action_voice_commands, getString(R.string.custom_voice_activate), R.drawable.ic_mic_outlined)
+            addMenuOnlyAction(R.id.custom_action_voice_help, getString(R.string.custom_voice_commands_title))
             setup(lifecycle, viewModel)
             setOnMenuItemClickListener(this@ReviewerFragment)
         }

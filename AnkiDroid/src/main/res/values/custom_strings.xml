@@ -15,6 +15,10 @@
     <!-- Pomodoro -->
     <string name="custom_pomodoro_title">Pomodoro</string>
     <string name="custom_pomodoro_settings">Configurar Pomodoro</string>
+    <string name="custom_pomodoro_start">Iniciar</string>
+    <string name="custom_pomodoro_pause">Pausar</string>
+    <string name="custom_pomodoro_start">Iniciar</string>
+    <string name="custom_pomodoro_pause">Pausar</string>
     <string name="custom_pomodoro_auto_start">Iniciar automáticamente al entrar a estudiar</string>
     <string name="custom_pomodoro_focus">CONCENTRACIÓN</string>
     <string name="custom_pomodoro_break">DESCANSO</string>
