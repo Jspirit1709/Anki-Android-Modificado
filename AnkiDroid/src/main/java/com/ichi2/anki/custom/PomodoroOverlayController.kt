@@ -2,14 +2,11 @@
 
 package com.ichi2.anki.custom
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.NumberPicker
@@ -18,10 +15,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import com.ichi2.anki.R
 import com.ichi2.anki.common.utils.android.showThemedToast
-import kotlin.math.abs
 
 /**
- * Floating draggable Pomodoro timer for the Reviewer screen.
+ * Compact Pomodoro controls for the Reviewer screen.
  * Persists remaining time, phase (Focus / Break), and completed cycles in SharedPreferences.
  * Automatically pauses when leaving the Reviewer and resumes when returning.
  */
@@ -68,11 +64,9 @@ class PomodoroOverlayController(
 
     init {
         setupListeners()
-        restorePosition()
         render()
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     private fun setupListeners() {
         modeLabel?.setOnClickListener { showDurationSettings() }
         settingsBtn?.setOnClickListener { showDurationSettings() }
@@ -92,48 +86,6 @@ class PomodoroOverlayController(
             pause()
             saveState()
             render()
-        }
-
-        // Allow dragging the widget smoothly anywhere on screen
-        var downRawX = 0f
-        var downRawY = 0f
-        var startX = 0f
-        var startY = 0f
-        var dragging = false
-        widgetRoot?.setOnTouchListener { view, event ->
-            val parent = view.parent as? ViewGroup ?: return@setOnTouchListener false
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downRawX = event.rawX
-                    downRawY = event.rawY
-                    startX = view.x
-                    startY = view.y
-                    dragging = false
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downRawX
-                    val dy = event.rawY - downRawY
-                    if (dragging || abs(dx) > 8f || abs(dy) > 8f) {
-                        dragging = true
-                        val maxX = (parent.width - view.width).coerceAtLeast(0).toFloat()
-                        val maxY = (parent.height - view.height).coerceAtLeast(0).toFloat()
-                        view.x = (startX + dx).coerceIn(0f, maxX)
-                        view.y = (startY + dy).coerceIn(0f, maxY)
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) {
-                        prefs.edit()
-                            .putFloat(KEY_POS_X, view.x)
-                            .putFloat(KEY_POS_Y, view.y)
-                            .apply()
-                    }
-                    dragging
-                }
-                else -> false
-            }
         }
     }
 
@@ -184,20 +136,6 @@ class PomodoroOverlayController(
             }
             .show()
     }
-    private fun restorePosition() {
-        val view = widgetRoot ?: return
-        if (!prefs.contains(KEY_POS_X) || !prefs.contains(KEY_POS_Y)) return
-        val savedX = prefs.getFloat(KEY_POS_X, 0f)
-        val savedY = prefs.getFloat(KEY_POS_Y, 0f)
-        view.post {
-            val parent = view.parent as? ViewGroup ?: return@post
-            val maxX = (parent.width - view.width).coerceAtLeast(0).toFloat()
-            val maxY = (parent.height - view.height).coerceAtLeast(0).toFloat()
-            view.x = savedX.coerceIn(0f, maxX)
-            view.y = savedY.coerceIn(0f, maxY)
-        }
-    }
-
     fun toggleVisibility() {
         isWidgetVisible = !isWidgetVisible
         if (isWidgetVisible) {
@@ -306,8 +244,6 @@ class PomodoroOverlayController(
         private const val KEY_IS_BREAK = "is_break"
         private const val KEY_COMPLETED_CYCLES = "completed_cycles"
         private const val KEY_WIDGET_VISIBLE = "widget_visible"
-        private const val KEY_POS_X = "pos_x"
-        private const val KEY_POS_Y = "pos_y"
         private const val FOCUS_SECONDS = 25 * 60
         private const val BREAK_SECONDS = 5 * 60
     }
