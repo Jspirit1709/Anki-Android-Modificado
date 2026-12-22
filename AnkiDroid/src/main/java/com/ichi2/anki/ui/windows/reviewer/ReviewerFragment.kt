@@ -37,7 +37,10 @@ import androidx.fragment.app.commit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.CollectionManager
+import com.ichi2.anki.custom.PomodoroOverlayController
+import com.ichi2.anki.custom.VoiceCommandController
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.DispatchKeyEventListener
 import com.ichi2.anki.Flag
