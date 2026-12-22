@@ -32,7 +32,6 @@
             android:textStyle="bold" />
 
         <TextView
-        <TextView
             android:id="@+id/custom_voice_button"
             android:layout_width="40dp"
             android:layout_height="32dp"
