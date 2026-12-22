@@ -82,6 +82,7 @@ import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
 import com.ichi2.anki.BottomNavController.NavigationItem
 import com.ichi2.anki.CollectionManager.TR
+import com.ichi2.anki.custom.StudyDashboardController
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.DeckPickerFloatingActionMenu.CloseAnimation
 import com.ichi2.anki.DeckPickerFloatingActionMenu.FloatingActionBarToggleListener
@@ -314,6 +315,7 @@ open class DeckPicker :
     private var lastFocusedDeck: DeckId? = null
     private var backgroundImageErrorShown = false
     private lateinit var pullToSyncWrapper: SwipeRefreshLayout
+    private var studyDashboardController: StudyDashboardController? = null
 
     @VisibleForTesting
     lateinit var floatingActionMenu: DeckPickerFloatingActionMenu
@@ -541,6 +543,7 @@ open class DeckPicker :
         }
 
         setViewBinding(binding)
+        studyDashboardController = StudyDashboardController(this, binding.deckPickerPane.root, lifecycleScope)
         if (!fragmented) {
             // On recreation into this single-pane layout (e.g. a foldable changing form
             // factor), saved state can still hold the split-pane's side panel fragment.
@@ -1637,6 +1640,7 @@ open class DeckPicker :
         // As `loadDeckCounts` is cancelled in `migrate()`
         val message = dialogHandler.popMessage()
         super.onResume()
+        studyDashboardController?.refresh()
         if (navDrawerIsReady() && hasCollectionStoragePermissions()) {
             refreshState()
         }

@@ -196,4 +196,5 @@
 
         </LinearLayout>
     </LinearLayout>
+    <include layout="@layout/include_pomodoro_widget" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

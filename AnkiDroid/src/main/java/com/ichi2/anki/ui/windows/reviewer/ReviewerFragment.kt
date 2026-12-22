@@ -2,7 +2,9 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -15,6 +17,7 @@ import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.ActionMenuView
@@ -113,6 +116,11 @@ class ReviewerFragment :
     private lateinit var bindingMap: BindingMap<ReviewerBinding, ViewerAction>
     private lateinit var reviewerWebViewClient: ReviewerWebViewClient
     private var shakeDetector: AnkiShakeDetector? = null
+    private var pomodoroController: PomodoroOverlayController? = null
+    private var voiceController: VoiceCommandController? = null
+    private val microphonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) voiceController?.start()
+    }
     private val whiteboardFragment get() = childFragmentManager.findFragmentByTag(WhiteboardFragment::class.jvmName) as? WhiteboardFragment
     private val isBigScreen: Boolean get() = resources.configuration.smallestScreenWidthDp >= 720
 
@@ -134,6 +142,18 @@ class ReviewerFragment :
             extraJsAssets = listOf("scripts/ankidroid-reviewer.js", "scripts/type-answer.js"),
             nightMode = Themes.isNightTheme,
         )
+
+    override fun onResume() {
+        super.onResume()
+        pomodoroController?.onResume()
+        voiceController?.onResume()
+    }
+
+    override fun onPause() {
+        pomodoroController?.onPause()
+        voiceController?.onPause()
+        super.onPause()
+    }
 
     override fun onStart() {
         super.onStart()
@@ -163,6 +183,35 @@ class ReviewerFragment :
             requireActivity().finish()
         }
 
+        pomodoroController = PomodoroOverlayController(requireContext(), binding.rootLayout)
+        voiceController = VoiceCommandController(
+            requireContext(),
+            onShowAnswer = { viewModel.onShowAnswer() },
+            onAnswer = { rating ->
+                viewModel.answerCard(
+                    when (rating) {
+                        VoiceCommandController.VoiceRating.AGAIN -> Rating.AGAIN
+                        VoiceCommandController.VoiceRating.HARD -> Rating.HARD
+                        VoiceCommandController.VoiceRating.GOOD -> Rating.GOOD
+                        VoiceCommandController.VoiceRating.EASY -> Rating.EASY
+                    },
+                )
+            },
+            onStateChanged = { active -> binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.alpha = if (active) 1f else 0.65f },
+        )
+        binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.setOnClickListener {
+            if (voiceController?.isActive == true) {
+                voiceController?.stop()
+            } else if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                voiceController?.start()
+            } else {
+                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+        binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.setOnLongClickListener {
+            VoiceCommandController.showCommandsDialog(requireContext())
+            true
+        }
         setupBindings()
         setupImmersiveMode()
         setupTypeAnswer()

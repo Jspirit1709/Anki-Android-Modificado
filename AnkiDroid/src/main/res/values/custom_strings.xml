@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Voice commands (Spanish) -->
+    <string name="custom_voice_mic">Micrófono</string>
+    <string name="custom_voice_on">ON</string>
+    <string name="custom_voice_active">Micrófono activo</string>
+    <string name="custom_voice_stopped">Micrófono detenido</string>
+    <string name="custom_voice_commands_title">Comandos del micrófono</string>
+    <string name="custom_voice_commands_body">Comandos del micrófono:\n\n• Mostrar respuesta: mostrar / mostrar respuesta / mostrar respuestas\n• Otra vez: otra / otra vez\n• Difícil: difícil\n• Bien: bien\n• Fácil: fácil\n\nToca «Micrófono» para activar y «ON» para detener.</string>
+    <string name="custom_voice_not_available">El reconocimiento de voz no está disponible en este dispositivo.</string>
+    <string name="custom_voice_permission_denied">Se necesita permiso de micrófono para usar los comandos de voz.</string>
+
+    <!-- Pomodoro -->
+    <string name="custom_pomodoro_title">Pomodoro</string>
+    <string name="custom_pomodoro_focus">CONCENTRACIÓN</string>
+    <string name="custom_pomodoro_break">DESCANSO</string>
+    <string name="custom_pomodoro_play_pause">Iniciar o pausar</string>
+    <string name="custom_pomodoro_reset">Reiniciar</string>
+    <string name="custom_pomodoro_skip">Siguiente fase</string>
+    <string name="custom_pomodoro_close">Ocultar</string>
+    <string name="custom_pomodoro_focus_done">¡Sesión de concentración completada! Hora de descansar.</string>
+    <string name="custom_pomodoro_break_done">¡Descanso terminado! Listo para concentrarte.</string>
+
+    <!-- Study Dashboard & Calendar Heatmap -->
+    <string name="custom_dash_activity">ACTIVIDAD</string>
+    <string name="custom_dash_studied">ESTUDIADO</string>
+    <string name="custom_dash_time">TIEMPO</string>
+    <string name="custom_dash_pace">RITMO</string>
+    <string name="custom_dash_retention">RETENCIÓN</string>
+    <string name="custom_dash_streak_zero">0 días seguidos</string>
+    <string name="custom_dash_streak_one">1 día seguido</string>
+    <string name="custom_dash_streak_many">%1$d días seguidos</string>
+    <string name="custom_dash_cards_value">%1$d tarjetas</string>
+    <string name="custom_dash_time_value">%1$.1f min</string>
+    <string name="custom_dash_pace_value">%1$.1f s/tarjeta</string>
+    <string name="custom_dash_retention_value">%1$d%%</string>
+</resources>
