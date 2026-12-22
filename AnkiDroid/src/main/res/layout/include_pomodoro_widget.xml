@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pomodoro_widget_root"
-    android:layout_width="172dp"
+    android:layout_width="208dp"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom|end"
     android:layout_marginEnd="16dp"
@@ -35,9 +35,25 @@
             android:id="@+id/custom_voice_button"
             android:layout_width="40dp"
             android:layout_height="32dp"
-            android:contentDescription="@string/custom_voice_mic"
+            android:background="@drawable/bg_pill_dark"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/custom_voice_activate"
             android:gravity="center"
             android:text="🎙"
+            android:textColor="#CDD6F4"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/pomodoro_settings_btn"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_pill_dark"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/custom_pomodoro_settings"
+            android:gravity="center"
+            android:text="⚙"
             android:textColor="#CDD6F4"
             android:textSize="16sp" />
 

@@ -2,6 +2,8 @@
 <resources>
     <!-- Voice commands (Spanish) -->
     <string name="custom_voice_mic">Micrófono</string>
+    <string name="custom_voice_activate">Activar micrófono</string>
+    <string name="custom_voice_deactivate">Detener micrófono</string>
     <string name="custom_voice_on">ON</string>
     <string name="custom_voice_active">Micrófono activo</string>
     <string name="custom_voice_stopped">Micrófono detenido</string>
@@ -12,6 +14,8 @@
 
     <!-- Pomodoro -->
     <string name="custom_pomodoro_title">Pomodoro</string>
+    <string name="custom_pomodoro_settings">Configurar Pomodoro</string>
+    <string name="custom_pomodoro_auto_start">Iniciar automáticamente al entrar a estudiar</string>
     <string name="custom_pomodoro_focus">CONCENTRACIÓN</string>
     <string name="custom_pomodoro_break">DESCANSO</string>
     <string name="custom_pomodoro_play_pause">Iniciar o pausar</string>

@@ -200,7 +200,17 @@ class ReviewerFragment :
                     },
                 )
             },
-            onStateChanged = { active -> binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.alpha = if (active) 1f else 0.65f },
+            onStateChanged = { active ->
+                binding.rootLayout.findViewById<android.widget.TextView>(R.id.custom_voice_button)?.apply {
+                    alpha = 1f
+                    setBackgroundResource(
+                        if (active) R.drawable.bg_pill_lavender else R.drawable.bg_pill_dark,
+                    )
+                    contentDescription = getString(
+                        if (active) R.string.custom_voice_deactivate else R.string.custom_voice_activate,
+                    )
+                }
+            },
         )
         binding.rootLayout.findViewById<android.view.View>(R.id.custom_voice_button)?.setOnClickListener {
             if (voiceController?.isActive == true) {

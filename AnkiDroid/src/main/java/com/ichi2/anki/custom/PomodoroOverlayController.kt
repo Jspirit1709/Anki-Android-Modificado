@@ -10,9 +10,10 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
-import android.widget.NumberPicker
+import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.NumberPicker
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import com.ichi2.anki.R
@@ -34,6 +35,7 @@ class PomodoroOverlayController(
 
     private var focusMinutes: Int = prefs.getInt(KEY_FOCUS_MINUTES, 25)
     private var breakMinutes: Int = prefs.getInt(KEY_BREAK_MINUTES, 5)
+    private var autoStart: Boolean = prefs.getBoolean(KEY_AUTO_START, true)
     private var remainingSeconds: Int = prefs.getInt(KEY_REMAINING_SECONDS, focusMinutes * 60)
     private var isBreakPhase: Boolean = prefs.getBoolean(KEY_IS_BREAK, false)
     private var completedCycles: Int = prefs.getInt(KEY_COMPLETED_CYCLES, 0)
@@ -48,6 +50,7 @@ class PomodoroOverlayController(
     private val resetBtn: TextView? = rootView.findViewById(R.id.pomodoro_reset_btn)
     private val skipBtn: TextView? = rootView.findViewById(R.id.pomodoro_skip_btn)
     private val closeBtn: TextView? = rootView.findViewById(R.id.pomodoro_close_btn)
+    private val settingsBtn: TextView? = rootView.findViewById(R.id.pomodoro_settings_btn)
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -72,6 +75,7 @@ class PomodoroOverlayController(
     @SuppressLint("ClickableViewAccessibility")
     private fun setupListeners() {
         modeLabel?.setOnClickListener { showDurationSettings() }
+        settingsBtn?.setOnClickListener { showDurationSettings() }
         playPauseBtn?.setOnClickListener {
             if (isRunning) pause() else start()
         }
@@ -154,19 +158,28 @@ class PomodoroOverlayController(
         content.addView(focusPicker)
         content.addView(TextView(context).apply { text = "Descanso (minutos)" })
         content.addView(breakPicker)
+        val autoStartToggle = CheckBox(context).apply {
+            text = context.getString(R.string.custom_pomodoro_auto_start)
+            isChecked = autoStart
+        }
+        content.addView(autoStartToggle)
         AlertDialog.Builder(context)
-            .setTitle("Configurar Pomodoro")
+            .setTitle(R.string.custom_pomodoro_settings)
             .setView(content)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 focusMinutes = focusPicker.value
                 breakMinutes = breakPicker.value
+                autoStart = autoStartToggle.isChecked
                 remainingSeconds = (if (isBreakPhase) breakMinutes else focusMinutes) * 60
                 prefs.edit()
                     .putInt(KEY_FOCUS_MINUTES, focusMinutes)
                     .putInt(KEY_BREAK_MINUTES, breakMinutes)
+                    .putBoolean(KEY_AUTO_START, autoStart)
                     .apply()
                 saveState()
+                if (autoStart && !isRunning) start()
+                if (!autoStart && isRunning) pause()
                 render()
             }
             .show()
@@ -199,7 +212,7 @@ class PomodoroOverlayController(
     fun onResume() {
         if (isWidgetVisible) {
             widgetRoot?.isVisible = true
-            start()
+            if (autoStart) start()
         }
     }
 
@@ -286,6 +299,7 @@ class PomodoroOverlayController(
         private const val KEY_REMAINING_SECONDS = "remaining_seconds"
         private const val KEY_FOCUS_MINUTES = "focus_minutes"
         private const val KEY_BREAK_MINUTES = "break_minutes"
+        private const val KEY_AUTO_START = "auto_start"
         private const val KEY_IS_BREAK = "is_break"
         private const val KEY_COMPLETED_CYCLES = "completed_cycles"
         private const val KEY_WIDGET_VISIBLE = "widget_visible"
