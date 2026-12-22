@@ -33,7 +33,7 @@ class ActivityHeatmapView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#9399B2")
-        textSize = 9.5f * resources.displayMetrics.scaledDensity
+        textSize = 9.5f * density * resources.configuration.fontScale
     }
     private val rect = RectF()
 
