@@ -38,7 +38,7 @@ class PomodoroOverlayController(
     private var isBreakPhase: Boolean = prefs.getBoolean(KEY_IS_BREAK, false)
     private var completedCycles: Int = prefs.getInt(KEY_COMPLETED_CYCLES, 0)
     private var isRunning: Boolean = false
-    private var isWidgetVisible: Boolean = prefs.getBoolean(KEY_WIDGET_VISIBLE, true)
+    private var isWidgetVisible: Boolean = true
 
     private val widgetRoot: View? = rootView.findViewById(R.id.pomodoro_widget_root)
     private val modeLabel: TextView? = rootView.findViewById(R.id.pomodoro_mode_label)
