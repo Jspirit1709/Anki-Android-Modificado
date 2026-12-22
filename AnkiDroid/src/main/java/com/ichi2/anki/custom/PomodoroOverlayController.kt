@@ -41,7 +41,6 @@ class PomodoroOverlayController(
     private val widgetRoot: View? = rootView.findViewById(R.id.pomodoro_widget_root)
     private val modeLabel: TextView? = rootView.findViewById(R.id.pomodoro_mode_label)
     private val timeText: TextView? = rootView.findViewById(R.id.pomodoro_time_text)
-    private val cyclesDots: TextView? = rootView.findViewById(R.id.pomodoro_cycles_dots)
     private val playPauseBtn: TextView? = rootView.findViewById(R.id.pomodoro_play_pause_btn)
     private val resetBtn: TextView? = rootView.findViewById(R.id.pomodoro_reset_btn)
     private val skipBtn: TextView? = rootView.findViewById(R.id.pomodoro_skip_btn)
@@ -226,13 +225,6 @@ class PomodoroOverlayController(
         val secs = remainingSeconds % 60
         timeText?.text = String.format("%02d:%02d", mins, secs)
         playPauseBtn?.text = if (isRunning) "⏸" else "▶"
-        val filled = completedCycles.coerceIn(0, 4)
-        cyclesDots?.text = buildString {
-            for (i in 0 until 4) {
-                if (i > 0) append(' ')
-                append(if (i < filled) '●' else '○')
-            }
-        }
     }
 
     companion object {
