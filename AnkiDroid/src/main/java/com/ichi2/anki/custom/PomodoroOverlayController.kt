@@ -277,7 +277,10 @@ class PomodoroOverlayController(
     }
 
     private fun render() {
-        widgetRoot?.isVisible = isWidgetVisible
+        widgetRoot?.apply {
+            isVisible = isWidgetVisible
+            bringToFront()
+        }
         modeLabel?.setText(
             if (isBreakPhase) R.string.custom_pomodoro_break else R.string.custom_pomodoro_focus,
         )

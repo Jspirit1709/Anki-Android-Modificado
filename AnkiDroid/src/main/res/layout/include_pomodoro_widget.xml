@@ -7,10 +7,11 @@
     android:layout_marginEnd="16dp"
     android:layout_marginBottom="88dp"
     android:background="@drawable/bg_glass_card"
-    android:elevation="10dp"
+    android:elevation="32dp"
+    android:translationZ="32dp"
     android:orientation="vertical"
     android:padding="12dp"
-    android:visibility="gone">
+    android:visibility="visible">
 
     <LinearLayout
         android:layout_width="match_parent"
