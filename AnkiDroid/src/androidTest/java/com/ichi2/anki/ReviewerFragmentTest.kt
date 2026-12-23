@@ -52,7 +52,7 @@ class ReviewerFragmentTest : InstrumentedTest() {
     fun setUp() {
         testContext.sharedPrefs().edit {
             putBoolean("newReviewer", true)
-            putBoolean("newReviewerOptions", true)
+            putBoolean("newReviewerOptionsDefaultOn", true)
         }
         testDeckId = col.decks.addNormalDeckWithName("ReviewerFragmentTest-${UUID.randomUUID()}").id
         col.decks.select(testDeckId)

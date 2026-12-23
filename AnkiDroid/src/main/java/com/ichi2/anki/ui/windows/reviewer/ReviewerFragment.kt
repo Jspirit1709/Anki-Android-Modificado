@@ -121,8 +121,10 @@ class ReviewerFragment :
     private var shakeDetector: AnkiShakeDetector? = null
     private var pomodoroController: PomodoroOverlayController? = null
     private var voiceController: VoiceCommandController? = null
+    private var pomodoroLabel: String = ""
+    private var studiedTodayMinutes: Long = 0
     private val microphonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) voiceController?.start()
+        if (granted) startVoiceCommands()
     }
     private val whiteboardFragment get() = childFragmentManager.findFragmentByTag(WhiteboardFragment::class.jvmName) as? WhiteboardFragment
     private val isBigScreen: Boolean get() = resources.configuration.smallestScreenWidthDp >= 720
@@ -190,7 +192,9 @@ class ReviewerFragment :
         voiceController = VoiceCommandController(
             requireContext(),
             onShowAnswer = { viewModel.onShowAnswer() },
-            onAnswer = { rating ->
+            onAnswer = answer@{ rating ->
+                // No calificar una tarjeta cuya respuesta aún no se ha visto
+                if (!viewModel.showingAnswer.value) return@answer
                 viewModel.answerCard(
                     when (rating) {
                         VoiceCommandController.VoiceRating.AGAIN -> Rating.AGAIN
@@ -201,6 +205,8 @@ class ReviewerFragment :
                 )
             },
             onStateChanged = { active ->
+                binding.voiceButton.setText(if (active) R.string.custom_voice_deactivate else R.string.custom_voice_activate)
+                binding.voiceButton.setIconResource(if (active) R.drawable.ic_action_mic else R.drawable.ic_mic_outlined)
                 binding.reviewerMenuView.findItem(R.id.custom_action_voice_commands)?.title =
                     getString(if (active) R.string.custom_voice_deactivate else R.string.custom_voice_activate)
             },
@@ -219,6 +225,7 @@ class ReviewerFragment :
         setupActions()
         setupWhiteboard()
         setupTimebox()
+        setupStudyToolsBar()
 
         val viewScope = viewLifecycleOwner.lifecycleScope
 
@@ -404,14 +411,76 @@ class ReviewerFragment :
         return true
     }
 
+    private fun setupStudyToolsBar() {
+        binding.voiceButton.setText(R.string.custom_voice_activate)
+        binding.pomodoroButton.setOnClickListener { pomodoroController?.showControlsDialog() }
+        binding.voiceButton.setOnClickListener { toggleVoiceCommands() }
+        pomodoroController?.setStateListener { isBreak, running, time ->
+            val label =
+                when {
+                    !running -> R.string.custom_pomodoro_chip_paused
+                    isBreak -> R.string.custom_pomodoro_chip_break
+                    else -> R.string.custom_pomodoro_chip_focus
+                }
+            pomodoroLabel = getString(R.string.custom_pomodoro_chip, getString(label), time)
+            renderPomodoroButton()
+        }
+        // El total del día se actualiza con cada tarjeta
+        viewModel.showingAnswer.collectInViewLifecycle { refreshStudiedToday() }
+        // Si el micrófono quedó encendido la última vez, se reactiva solo
+        if (voicePrefs().getBoolean(KEY_VOICE_ENABLED, false) && hasMicrophonePermission()) {
+            voiceController?.start()
+        }
+    }
+
+    private fun renderPomodoroButton() {
+        binding.pomodoroButton.text = getString(R.string.custom_pomodoro_chip_today, pomodoroLabel, studiedTodayMinutes)
+    }
+
+    /**
+     * Tiempo de repaso de hoy según el historial de la colección, el mismo que usa el panel
+     * de inicio. Incluye los demás dispositivos una vez sincronizados con AnkiWeb.
+     */
+    private suspend fun refreshStudiedToday() {
+        val millis =
+            CollectionManager.withCol {
+                val startOfTodayMs = sched.dayCutoff * 1000L - 86_400_000L
+                db.query("SELECT sum(time) FROM revlog WHERE id >= ?", startOfTodayMs).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getLong(0) else 0L
+                }
+            }
+        studiedTodayMinutes = millis / 60_000
+        renderPomodoroButton()
+    }
+
+    private fun voicePrefs() = requireContext().getSharedPreferences("anki_custom_voice", Context.MODE_PRIVATE)
+
+    private fun hasMicrophonePermission() =
+        ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun startVoiceCommands() {
+        voicePrefs().edit().putBoolean(KEY_VOICE_ENABLED, true).apply()
+        voiceController?.start()
+    }
+
     private fun toggleVoiceCommands() {
         if (voiceController?.isActive == true) {
+            voicePrefs().edit().putBoolean(KEY_VOICE_ENABLED, false).apply()
             voiceController?.stop()
-        } else if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            voiceController?.start()
+        } else if (hasMicrophonePermission()) {
+            startVoiceCommands()
         } else {
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
+    }
+
+    override fun onDestroyView() {
+        pomodoroController?.setStateListener(null)
+        pomodoroController?.onDestroy()
+        voiceController?.destroy()
+        pomodoroController = null
+        voiceController = null
+        super.onDestroyView()
     }
 
     @NeedsTest("Whiteboard takes priority on shake events")
@@ -844,6 +913,8 @@ class ReviewerFragment :
     }
 
     companion object {
+        private const val KEY_VOICE_ENABLED = "enabled"
+
         fun getIntent(context: Context): Intent = CardViewerActivity.getIntent(context, ReviewerFragment::class)
     }
 }

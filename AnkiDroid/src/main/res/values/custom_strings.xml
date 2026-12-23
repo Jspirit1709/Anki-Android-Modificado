@@ -13,6 +13,11 @@
     <string name="custom_voice_permission_denied">Se necesita permiso de micrófono para usar los comandos de voz.</string>
 
     <!-- Pomodoro -->
+    <string name="custom_pomodoro_chip">%1$s %2$s</string>
+    <string name="custom_pomodoro_chip_today">%1$s\nHoy %2$d min</string>
+    <string name="custom_pomodoro_chip_focus">Foco</string>
+    <string name="custom_pomodoro_chip_break">Descanso</string>
+    <string name="custom_pomodoro_chip_paused">Pausa</string>
     <string name="custom_pomodoro_title">Pomodoro</string>
     <string name="custom_pomodoro_settings">Configurar Pomodoro</string>
     <string name="custom_pomodoro_start">Iniciar</string>

@@ -233,7 +233,7 @@
     <string name="pref_lock_database_key">debug_lock_database</string>
     <string name="pref_corrupt_fsrs_params">debug_corrupt_fsrs_params</string>
     <string name="new_congrats_screen_pref_key">new_congrats_screen</string>
-    <string name="new_reviewer_options_key">newReviewerOptions</string>
+    <string name="new_reviewer_options_key">newReviewerOptionsDefaultOn</string>
     <string name="developer_options_enabled_by_user_key">devOptionsEnabledByUser</string>
     <string name="pref_cat_wip_key">workInProgressDevOptions</string>
     <string name="pref_allow_template_audio_recording">allowTemplateAudioRecording</string>

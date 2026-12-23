@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.ichi2.anki.R
 import com.ichi2.anki.common.utils.android.showThemedToast
+import java.time.LocalDateTime
 
 /**
  * Native reviewer-menu Pomodoro controls.
@@ -38,6 +39,25 @@ class PomodoroOverlayController(
     private var phaseText: TextView? = null
     private var startPauseButton: Button? = null
     private var controlsDialog: AlertDialog? = null
+    private var pausedByUser: Boolean = false
+    private var stateListener: ((isBreak: Boolean, running: Boolean, time: String) -> Unit)? = null
+
+    /** El ciclo vuelve a empezar cada día. Como en Anki, el día cambia a las 4 a. m. */
+    private fun resetIfNewDay() {
+        val today = LocalDateTime.now().minusHours(4).toLocalDate().toString()
+        if (prefs.getString(KEY_DAY, null) == today) return
+        prefs.edit().putString(KEY_DAY, today).apply()
+        isBreakPhase = false
+        remainingSeconds = focusMinutes * 60
+        completedCycles = 0
+        pausedByUser = false
+        saveState()
+    }
+
+    fun setStateListener(listener: ((isBreak: Boolean, running: Boolean, time: String) -> Unit)?) {
+        stateListener = listener
+        renderDialog()
+    }
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -73,6 +93,7 @@ class PomodoroOverlayController(
 
         val mainActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         startPauseButton = actionButton(context.getString(if (isRunning) R.string.custom_pomodoro_pause else R.string.custom_pomodoro_start)) {
+            pausedByUser = isRunning
             if (isRunning) pause() else start()
             renderDialog()
         }
@@ -164,7 +185,9 @@ class PomodoroOverlayController(
     }
 
     fun onResume() {
-        if (autoStart) start()
+        resetIfNewDay()
+        renderDialog()
+        if (autoStart && !pausedByUser) start()
     }
 
     fun onPause() {
@@ -227,8 +250,10 @@ class PomodoroOverlayController(
     }
 
     private fun renderDialog() {
+        val time = String.format("%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+        stateListener?.invoke(isBreakPhase, isRunning, time)
         phaseText?.setText(if (isBreakPhase) R.string.custom_pomodoro_break else R.string.custom_pomodoro_focus)
-        timerText?.text = String.format("%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+        timerText?.text = time
         startPauseButton?.setText(if (isRunning) R.string.custom_pomodoro_pause else R.string.custom_pomodoro_start)
     }
 
@@ -239,6 +264,7 @@ class PomodoroOverlayController(
         private const val KEY_BREAK_MINUTES = "break_minutes"
         private const val KEY_AUTO_START = "auto_start"
         private const val KEY_IS_BREAK = "is_break"
+        private const val KEY_DAY = "day"
         private const val KEY_COMPLETED_CYCLES = "completed_cycles"
     }
 }
