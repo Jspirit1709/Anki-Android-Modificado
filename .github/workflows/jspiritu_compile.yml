@@ -30,13 +30,13 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew :AnkiDroid:assembleDebug --stacktrace
+      - name: Build debug APK (universal)
+        run: ./gradlew :AnkiDroid:assemblePlayDebug --stacktrace
 
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v4
         with:
           name: AnkiDroid-Debug-APK
-          path: AnkiDroid/build/outputs/apk/**/*.apk
+          path: AnkiDroid/build/outputs/apk/play/debug/AnkiDroid-play-debug.apk
           retention-days: 30
           if-no-files-found: error
